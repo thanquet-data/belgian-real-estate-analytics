@@ -28,7 +28,23 @@ function drawTrend(data, property) {
 
 function drawRanking(data, property) {
   const rows = data.ranking.filter(r=>r.property_type===property).sort((a,b)=>a.price_rank-b.price_rank).slice(0,12);
-  Plotly.newPlot("ranking", [{x:rows.map(r=>r.median_price).reverse(),y:rows.map(r=>r.location).reverse(),type:"bar",orientation:"h",marker:{color:"#2DD4BF"},customdata:rows.map(r=>[r.transactions]),hovertemplate:"%{y}<br>Median price: %{x:,.0f} EUR<br>Transactions: %{customdata[0]:,}<extra></extra>"}], {paper_bgcolor:"transparent",plot_bgcolor:"transparent",font:{color:"#F1F5F9"},margin:{t:20,r:20,b:55,l:155},xaxis:{gridcolor:"#2a3a55",tickprefix:"EUR ",separatethousands:true},yaxis:{gridcolor:"transparent",automargin:true}}, {responsive:true,displayModeBar:false});
+  const root = document.querySelector("#ranking");
+  const layoutForWidth = width => {
+    const tickCount = width < 420 ? 3 : width < 620 ? 4 : 6;
+    return {paper_bgcolor:"transparent",plot_bgcolor:"transparent",font:{color:"#F1F5F9"},margin:{t:20,r:12,b:42,l:Math.min(155, Math.max(132, width * .36))},xaxis:{gridcolor:"#2a3a55",tickmode:"auto",nticks:tickCount,tickformat:"~s",tickprefix:"€",tickfont:{size:11},automargin:true},yaxis:{gridcolor:"transparent",automargin:true}};
+  };
+  const trace = {x:rows.map(r=>r.median_price).reverse(),y:rows.map(r=>r.location).reverse(),type:"bar",orientation:"h",marker:{color:"#2DD4BF"},customdata:rows.map(r=>[r.transactions]),hovertemplate:"%{y}<br>Median price: %{x:,.0f} EUR<br>Transactions: %{customdata[0]:,}<extra></extra>"};
+  root._rankingObserver?.disconnect();
+  Plotly.newPlot(root, [trace], layoutForWidth(root.clientWidth), {responsive:true,displayModeBar:false}).then(() => {
+    let lastWidth = root.clientWidth;
+    root._rankingObserver = new ResizeObserver(() => {
+      const width = root.clientWidth;
+      if (Math.abs(width - lastWidth) < 40) return;
+      lastWidth = width;
+      Plotly.relayout(root, layoutForWidth(width));
+    });
+    root._rankingObserver.observe(root);
+  });
 }
 
 function drawMap(data, property, year) {
